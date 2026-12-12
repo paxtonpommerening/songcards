@@ -2,97 +2,191 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Mystery song</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<meta name="theme-color" content="#0d0b1a">
+<title>Song cards</title>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0d0b1a;--ink:#f4f1ff;--dim:#8f88b5;--a:#ff3d7f;--b:#ffd23f;--c:#2ee6c5}
+:root{--bg:#0d0b1a;--ink:#f4f1ff;--dim:#9a93c2;--a:#ff3d7f;--b:#ffd23f;--c:#2ee6c5}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px;text-align:center;overflow:hidden}
-.ring{position:fixed;inset:-30vmax;background:conic-gradient(from 0deg,var(--a),var(--b),var(--c),var(--a));filter:blur(90px);opacity:.28;z-index:-1;animation:spin 18s linear infinite}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px 20px calc(56px + env(safe-area-inset-bottom));text-align:center;overflow:hidden}
+.ring{position:fixed;inset:-30vmax;background:conic-gradient(from 0deg,var(--a),var(--b),var(--c),var(--a));filter:blur(90px);opacity:.25;z-index:-1;animation:spin 18s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
-@media (prefers-reduced-motion:reduce){.ring{animation:none}}
-h1{font:400 clamp(30px,9vw,46px)/1.05 "Archivo Black",sans-serif;letter-spacing:-.01em}
-#play{width:min(64vw,240px);aspect-ratio:1;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font:400 22px "Archivo Black",sans-serif;cursor:pointer;box-shadow:0 0 0 10px #ffffff18,0 20px 60px #0008;display:grid;place-items:center;transition:transform .15s}
-#play:active{transform:scale(.96)}
-#play svg{width:38%;height:38%}
-#count{font:400 64px "Archivo Black",sans-serif}
-.note{color:var(--dim);font-size:14px;max-width:30em}
-.player{position:relative;width:min(100%,420px);height:152px;border-radius:12px;overflow:hidden}
-.player.hidden .cover{display:flex}
-.cover{position:absolute;inset:0;background:#1b1733;display:none;align-items:center;justify-content:center;color:var(--dim);font-size:14px;z-index:2}
-.dj{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));font-size:12px;color:#ffffff70;display:flex;justify-content:space-between;gap:12px}
+h1{font:400 clamp(30px,9vw,46px)/1.05 "Archivo Black",sans-serif}
+.note{color:var(--dim);font-size:15px;max-width:22em}
+/* Spotify's own play button, enlarged; everything else in the player is cropped away */
+.hole{position:relative;width:150px;height:132px;border-radius:28px;overflow:hidden;box-shadow:0 0 0 10px #ffffff1c,0 20px 60px #0009;background:#1b1733}
+.hole .inner{position:absolute;right:0;bottom:0;width:360px;height:152px;transform:scale(2.4);transform-origin:100% 100%}
+.hole .inner iframe{display:block;border:0}
+.hole .load{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);font-size:13px;pointer-events:none}
+.eq{display:flex;gap:5px;height:28px;align-items:flex-end;visibility:hidden}
+.eq i{width:6px;background:var(--c);border-radius:3px;animation:eq .9s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:-.3s;background:var(--b)}.eq i:nth-child(3){animation-delay:-.6s;background:var(--a)}.eq i:nth-child(4){animation-delay:-.45s}
+@keyframes eq{0%,100%{height:6px}50%{height:28px}}
+.on .eq{visibility:visible}
+button.main{min-height:52px;padding:0 26px;border-radius:26px;border:0;background:var(--ink);color:var(--bg);font:600 17px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:10px}
+button.main svg{width:22px;height:22px}
+.links{display:flex;gap:6px;font-size:13px;flex-wrap:wrap;justify-content:center}
+.links a{color:var(--dim);padding:10px}
+.dj{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));font-size:12px;color:#ffffff78;display:flex;justify-content:space-between;gap:12px}
 .dj span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.links{display:flex;gap:18px;font-size:13px}
-.links a,.links button{color:var(--dim);background:none;border:0;font:inherit;text-decoration:underline;cursor:pointer;padding:8px}
 .err{color:var(--b)}
+#cam{position:fixed;inset:0;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:10;padding:20px}
+#cam.open{display:flex}
+#cam video{width:min(92vw,460px);aspect-ratio:1;object-fit:cover;border-radius:22px;background:#111}
+#cam .frame{position:absolute;width:min(60vw,300px);aspect-ratio:1;border:3px solid #fff;border-radius:18px;box-shadow:0 0 0 100vmax #0006;pointer-events:none}
+#cam p{color:#ddd;font-size:15px;z-index:1}
+#cam button{z-index:1;background:#ffffff22;color:#fff}
+@media (prefers-reduced-motion:reduce){.ring,.eq i{animation:none}}
 </style>
 </head>
 <body>
 <div class="ring"></div>
-<h1 id="head">Mystery song</h1>
-<button id="play" aria-label="Play song"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4v16l13-8z"/></svg></button>
-<p class="note" id="msg">Tap play, then flip the phone face down.</p>
-<div class="player hidden" id="box"><div class="cover">Player hidden</div><div id="embed"></div></div>
-<div class="links">
-  <button id="peek">Show Spotify player</button>
-  <a id="app" href="#">Open in Spotify app</a>
+<h1 id="head">Song cards</h1>
+
+<div id="playwrap" style="display:none;flex-direction:column;align-items:center;gap:18px">
+  <div class="hole" id="hole"><div class="load" id="load">Loading…</div><div class="inner"><div id="embed"></div></div></div>
+  <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <p class="note" id="msg">Tap ▶, then flip the phone face down.</p>
 </div>
+
+<p class="note" id="intro">Scan a card's QR code to play its song.</p>
+<button class="main" id="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/></svg><span id="scanlbl">Scan a card</span></button>
+
+<div class="links"><a id="app" href="#" style="display:none">Open in Spotify app (shows title)</a></div>
 <div class="dj" id="dj"></div>
+
+<div id="cam" role="dialog" aria-label="Card scanner">
+  <video id="video" playsinline muted></video>
+  <div class="frame"></div>
+  <p id="camMsg">Point the camera at a card's QR code</p>
+  <button class="main" id="camClose">Cancel</button>
+</div>
+
 <script>
 {
-  // Card data lives in the URL hash: base64url("trackId~title~artist~year")
   const $ = id => document.getElementById(id);
-  let song = null;
-  try {
-    const h = location.hash.slice(1).replace(/-/g,'+').replace(/_/g,'/');
-    const bytes = Uint8Array.from(atob(h), c => c.charCodeAt(0));
-    const [id, title, artist, year] = new TextDecoder().decode(bytes).split('~');
-    if (/^[A-Za-z0-9]{22}$/.test(id)) song = {id, title, artist, year};
-  } catch (e) {}
+  let ctrl = null, api = null, song = null, stream = null, scanning = false, jsqrLoading = null;
 
-  if (!song) {
-    $('head').textContent = 'No card scanned';
-    $('msg').innerHTML = '<span class="err">This link has no song on it. Scan a card\'s QR code with your phone camera.</span>';
-    $('play').style.display = 'none';
-  } else {
-    // Small text for the DJ only
-    $('dj').innerHTML = '<span></span><span></span>';
-    $('dj').children[0].textContent = song.title + ' · ' + song.artist;
-    $('dj').children[1].textContent = song.year;
-    $('app').href = 'https://open.spotify.com/track/' + song.id;
+  function parse(hash) {
+    try {
+      const h = hash.replace(/^#/, '').replace(/-/g, '+').replace(/_/g, '/');
+      const bytes = Uint8Array.from(atob(h), c => c.charCodeAt(0));
+      const [id, title, artist, year] = new TextDecoder().decode(bytes).split('~');
+      if (/^[A-Za-z0-9]{22}$/.test(id)) return {id, title, artist, year};
+    } catch (e) {}
+    return null;
   }
 
-  let ctrl = null, ready = false, playing = false;
-  window.onSpotifyIframeApiReady = api => {
-    if (!song) return;
-    api.createController($('embed'), {uri: 'spotify:track:' + song.id, width: '100%', height: 152}, c => {
+  function show(s) {
+    song = s;
+    document.body.classList.remove('on');
+    if (!s) {
+      $('head').textContent = location.hash.length > 1 ? 'Card not recognized' : 'Song cards';
+      $('playwrap').style.display = 'none';
+      $('intro').style.display = '';
+      $('app').style.display = 'none';
+      $('dj').textContent = '';
+      $('scanlbl').textContent = 'Scan a card';
+      return;
+    }
+    $('head').textContent = 'Mystery song';
+    $('playwrap').style.display = 'flex';
+    $('intro').style.display = 'none';
+    $('scanlbl').textContent = 'Scan next card';
+    $('msg').textContent = 'Tap ▶, then flip the phone face down.';
+    $('app').href = 'https://open.spotify.com/track/' + s.id;
+    $('app').style.display = '';
+    $('dj').innerHTML = '<span></span><span></span>';
+    $('dj').children[0].textContent = s.title + ' · ' + s.artist;
+    $('dj').children[1].textContent = s.year;
+    const uri = 'spotify:track:' + s.id;
+    if (ctrl) ctrl.loadUri(uri);
+    else if (api) makeController(uri);
+  }
+
+  function makeController(uri) {
+    api.createController($('embed'), {uri, width: 360, height: 152}, c => {
       ctrl = c;
-      c.addListener('ready', () => { ready = true; });
+      c.addListener('ready', () => { $('load').style.display = 'none'; });
       c.addListener('playback_update', e => {
-        playing = !e.data.isPaused;
-        $('play').innerHTML = playing
-          ? '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'
-          : '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4v16l13-8z"/></svg>';
+        const on = !e.data.isPaused && !e.data.isBuffering;
+        document.body.classList.toggle('on', on);
+        if (on) $('msg').textContent = 'Playing. Tap ▶ again to pause.';
       });
     });
-  };
+  }
 
-  $('play').addEventListener('click', () => {
-    if (!ctrl) { $('msg').textContent = 'Still loading Spotify… tap again in a second.'; return; }
-    ctrl.togglePlay();
-    if (!playing) $('msg').textContent = 'Flip it! Tap again to pause.';
-  });
+  window.onSpotifyIframeApiReady = a => { api = a; if (song) makeController('spotify:track:' + song.id); };
 
-  $('peek').addEventListener('click', () => {
-    const box = $('box');
-    box.classList.toggle('hidden');
-    $('peek').textContent = box.classList.contains('hidden') ? 'Show Spotify player' : 'Hide Spotify player';
-  });
+  // ---- Camera scanner ----
+  async function decoder() {
+    if ('BarcodeDetector' in window) {
+      try {
+        const f = await BarcodeDetector.getSupportedFormats();
+        if (f.includes('qr_code')) { const d = new BarcodeDetector({formats: ['qr_code']}); return async v => (await d.detect(v))[0]?.rawValue; }
+      } catch (e) {}
+    }
+    if (!window.jsQR) {
+      jsqrLoading ||= new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+      await jsqrLoading;
+    }
+    const cv = document.createElement('canvas'), cx = cv.getContext('2d', {willReadFrequently: true});
+    return async v => {
+      const w = 480, h = Math.round(480 * v.videoHeight / v.videoWidth) || 480;
+      cv.width = w; cv.height = h; cx.drawImage(v, 0, 0, w, h);
+      return jsQR(cx.getImageData(0, 0, w, h).data, w, h, {inversionAttempts: 'dontInvert'})?.data;
+    };
+  }
 
+  async function openCam() {
+    $('cam').classList.add('open');
+    $('camMsg').textContent = 'Point the camera at a card\'s QR code';
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}, audio: false});
+    } catch (e) {
+      $('camMsg').textContent = 'Camera blocked. Allow camera access for this site in your browser settings, or use your phone\'s camera app.';
+      return;
+    }
+    const v = $('video'); v.srcObject = stream; await v.play();
+    let read;
+    try { read = await decoder(); } catch (e) { $('camMsg').textContent = 'Scanner failed to load. Check your connection.'; return; }
+    scanning = true;
+    const tick = async () => {
+      if (!scanning) return;
+      if (v.readyState >= 2) {
+        const text = await read(v).catch(() => null);
+        if (text) {
+          const i = text.indexOf('#'), s = i >= 0 ? parse(text.slice(i)) : null;
+          if (s) {
+            closeCam();
+            if (navigator.vibrate) navigator.vibrate(60);
+            history.replaceState(null, '', '#' + text.slice(i + 1));
+            show(s);
+            return;
+          }
+          $('camMsg').textContent = 'That QR code isn\'t a song card.';
+        }
+      }
+      setTimeout(tick, 150);
+    };
+    tick();
+  }
+
+  function closeCam() {
+    scanning = false;
+    $('cam').classList.remove('open');
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = null;
+  }
+
+  $('scan').addEventListener('click', () => { if (ctrl && document.body.classList.contains('on')) ctrl.pause(); openCam(); });
+  $('camClose').addEventListener('click', closeCam);
+  window.addEventListener('hashchange', () => show(parse(location.hash)));
+
+  show(parse(location.hash));
   const s = document.createElement('script');
   s.src = 'https://open.spotify.com/embed/iframe-api/v1';
   s.async = true;
