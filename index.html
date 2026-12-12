@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mystery song</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0b1a;--ink:#f4f1ff;--dim:#8f88b5;--a:#ff3d7f;--b:#ffd23f;--c:#2ee6c5}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px;text-align:center;overflow:hidden}
+.ring{position:fixed;inset:-30vmax;background:conic-gradient(from 0deg,var(--a),var(--b),var(--c),var(--a));filter:blur(90px);opacity:.28;z-index:-1;animation:spin 18s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.ring{animation:none}}
+h1{font:400 clamp(30px,9vw,46px)/1.05 "Archivo Black",sans-serif;letter-spacing:-.01em}
+#play{width:min(64vw,240px);aspect-ratio:1;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font:400 22px "Archivo Black",sans-serif;cursor:pointer;box-shadow:0 0 0 10px #ffffff18,0 20px 60px #0008;display:grid;place-items:center;transition:transform .15s}
+#play:active{transform:scale(.96)}
+#play svg{width:38%;height:38%}
+#count{font:400 64px "Archivo Black",sans-serif}
+.note{color:var(--dim);font-size:14px;max-width:30em}
+.player{position:relative;width:min(100%,420px);height:152px;border-radius:12px;overflow:hidden}
+.player.hidden .cover{display:flex}
+.cover{position:absolute;inset:0;background:#1b1733;display:none;align-items:center;justify-content:center;color:var(--dim);font-size:14px;z-index:2}
+.dj{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));font-size:12px;color:#ffffff70;display:flex;justify-content:space-between;gap:12px}
+.dj span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.links{display:flex;gap:18px;font-size:13px}
+.links a,.links button{color:var(--dim);background:none;border:0;font:inherit;text-decoration:underline;cursor:pointer;padding:8px}
+.err{color:var(--b)}
+</style>
+</head>
+<body>
+<div class="ring"></div>
+<h1 id="head">Mystery song</h1>
+<button id="play" aria-label="Play song"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4v16l13-8z"/></svg></button>
+<p class="note" id="msg">Tap play, then flip the phone face down.</p>
+<div class="player hidden" id="box"><div class="cover">Player hidden</div><div id="embed"></div></div>
+<div class="links">
+  <button id="peek">Show Spotify player</button>
+  <a id="app" href="#">Open in Spotify app</a>
+</div>
+<div class="dj" id="dj"></div>
+<script>
+{
+  // Card data lives in the URL hash: base64url("trackId~title~artist~year")
+  const $ = id => document.getElementById(id);
+  let song = null;
+  try {
+    const h = location.hash.slice(1).replace(/-/g,'+').replace(/_/g,'/');
+    const bytes = Uint8Array.from(atob(h), c => c.charCodeAt(0));
+    const [id, title, artist, year] = new TextDecoder().decode(bytes).split('~');
+    if (/^[A-Za-z0-9]{22}$/.test(id)) song = {id, title, artist, year};
+  } catch (e) {}
+
+  if (!song) {
+    $('head').textContent = 'No card scanned';
+    $('msg').innerHTML = '<span class="err">This link has no song on it. Scan a card\'s QR code with your phone camera.</span>';
+    $('play').style.display = 'none';
+  } else {
+    // Small text for the DJ only
+    $('dj').innerHTML = '<span></span><span></span>';
+    $('dj').children[0].textContent = song.title + ' · ' + song.artist;
+    $('dj').children[1].textContent = song.year;
+    $('app').href = 'https://open.spotify.com/track/' + song.id;
+  }
+
+  let ctrl = null, ready = false, playing = false;
+  window.onSpotifyIframeApiReady = api => {
+    if (!song) return;
+    api.createController($('embed'), {uri: 'spotify:track:' + song.id, width: '100%', height: 152}, c => {
+      ctrl = c;
+      c.addListener('ready', () => { ready = true; });
+      c.addListener('playback_update', e => {
+        playing = !e.data.isPaused;
+        $('play').innerHTML = playing
+          ? '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'
+          : '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4v16l13-8z"/></svg>';
+      });
+    });
+  };
+
+  $('play').addEventListener('click', () => {
+    if (!ctrl) { $('msg').textContent = 'Still loading Spotify… tap again in a second.'; return; }
+    ctrl.togglePlay();
+    if (!playing) $('msg').textContent = 'Flip it! Tap again to pause.';
+  });
+
+  $('peek').addEventListener('click', () => {
+    const box = $('box');
+    box.classList.toggle('hidden');
+    $('peek').textContent = box.classList.contains('hidden') ? 'Show Spotify player' : 'Hide Spotify player';
+  });
+
+  const s = document.createElement('script');
+  s.src = 'https://open.spotify.com/embed/iframe-api/v1';
+  s.async = true;
+  document.body.appendChild(s);
+}
+</script>
+</body>
+</html>
