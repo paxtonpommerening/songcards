@@ -35,8 +35,9 @@ button.main svg{width:22px;height:22px}
 .err{color:var(--b)}
 #cam{position:fixed;inset:0;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:10;padding:20px}
 #cam.open{display:flex}
-#cam video{width:min(92vw,460px);aspect-ratio:1;object-fit:cover;border-radius:22px;background:#111}
-#cam .frame{position:absolute;width:min(60vw,300px);aspect-ratio:1;border:3px solid #fff;border-radius:18px;box-shadow:0 0 0 100vmax #0006;pointer-events:none}
+#cam .vw{position:relative;width:min(92vw,460px);aspect-ratio:1;border-radius:22px;overflow:hidden;background:#111}
+#cam video{width:100%;height:100%;object-fit:cover;display:block}
+#cam .frame{position:absolute;inset:16%;border:3px solid #fff;border-radius:18px;box-shadow:0 0 0 100vmax #0006;pointer-events:none}
 #cam p{color:#ddd;font-size:15px;z-index:1}
 #cam button{z-index:1;background:#ffffff22;color:#fff}
 @media (prefers-reduced-motion:reduce){.ring,.eq i{animation:none}}
@@ -59,8 +60,7 @@ button.main svg{width:22px;height:22px}
 <div class="dj" id="dj"></div>
 
 <div id="cam" role="dialog" aria-label="Card scanner">
-  <video id="video" playsinline muted></video>
-  <div class="frame"></div>
+  <div class="vw"><video id="video" playsinline muted></video><div class="frame"></div></div>
   <p id="camMsg">Point the camera at a card's QR code</p>
   <button class="main" id="camClose">Cancel</button>
 </div>
