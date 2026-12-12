@@ -39,7 +39,9 @@ button.main svg{width:22px;height:22px}
 #cam video{width:100%;height:100%;object-fit:cover;display:block}
 #cam .frame{position:absolute;inset:16%;border:3px solid #fff;border-radius:18px;box-shadow:0 0 0 100vmax #0006;pointer-events:none}
 #cam p{color:#ddd;font-size:15px;z-index:1}
-#cam button{z-index:1;background:#ffffff22;color:#fff}
+#cam button,#cam label{z-index:1;background:#ffffff22;color:#fff}
+#cam #photoBtn{background:var(--ink);color:var(--bg)}
+label.main{min-height:52px;padding:0 26px;border-radius:26px;font:600 17px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center}
 @media (prefers-reduced-motion:reduce){.ring,.eq i{animation:none}}
 </style>
 </head>
@@ -62,6 +64,7 @@ button.main svg{width:22px;height:22px}
 <div id="cam" role="dialog" aria-label="Card scanner">
   <div class="vw"><video id="video" playsinline muted></video><div class="frame"></div></div>
   <p id="camMsg">Point the camera at a card's QR code</p>
+  <label class="main" id="photoBtn" style="display:none">Take a photo of the card<input id="photo" type="file" accept="image/*" capture="environment" hidden></label>
   <button class="main" id="camClose">Cancel</button>
 </div>
 
@@ -122,6 +125,27 @@ button.main svg{width:22px;height:22px}
   window.onSpotifyIframeApiReady = a => { api = a; if (song) makeController('spotify:track:' + song.id); };
 
   // ---- Camera scanner ----
+  function loadJsQR() {
+    if (window.jsQR) return Promise.resolve();
+    jsqrLoading ||= new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+    return jsqrLoading;
+  }
+
+  function accept(text) {
+    const i = text ? text.indexOf('#') : -1, s = i >= 0 ? parse(text.slice(i)) : null;
+    if (!s) return false;
+    closeCam();
+    if (navigator.vibrate) navigator.vibrate(60);
+    history.replaceState(null, '', '#' + text.slice(i + 1));
+    show(s);
+    return true;
+  }
+
+  function camFailed(why) {
+    $('camMsg').textContent = why;
+    $('photoBtn').style.display = '';
+    $('video').parentElement.style.display = 'none';
+  }
   async function decoder() {
     if ('BarcodeDetector' in window) {
       try {
@@ -129,10 +153,7 @@ button.main svg{width:22px;height:22px}
         if (f.includes('qr_code')) { const d = new BarcodeDetector({formats: ['qr_code']}); return async v => (await d.detect(v))[0]?.rawValue; }
       } catch (e) {}
     }
-    if (!window.jsQR) {
-      jsqrLoading ||= new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-      await jsqrLoading;
-    }
+    await loadJsQR();
     const cv = document.createElement('canvas'), cx = cv.getContext('2d', {willReadFrequently: true});
     return async v => {
       const w = 480, h = Math.round(480 * v.videoHeight / v.videoWidth) || 480;
@@ -143,11 +164,20 @@ button.main svg{width:22px;height:22px}
 
   async function openCam() {
     $('cam').classList.add('open');
+    $('photoBtn').style.display = 'none';
+    $('video').parentElement.style.display = '';
     $('camMsg').textContent = 'Point the camera at a card\'s QR code';
+    loadJsQR().catch(() => {});
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      camFailed('This browser can\'t show a live camera here (are you inside another app? Open the link in Safari). You can take a photo instead:');
+      return;
+    }
     try {
       stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}, audio: false});
     } catch (e) {
-      $('camMsg').textContent = 'Camera blocked. Allow camera access for this site in your browser settings, or use your phone\'s camera app.';
+      camFailed(e && e.name === 'NotAllowedError'
+        ? 'Camera access is blocked for this site. On iPhone: tap "aA" in the address bar > Website Settings > Camera > Ask (or Settings > Apps > Safari > Camera > Ask), then reload. Or take a photo instead:'
+        : 'Live camera unavailable (' + ((e && e.name) || 'error') + '). Take a photo instead:');
       return;
     }
     const v = $('video'); v.srcObject = stream; await v.play();
@@ -159,14 +189,7 @@ button.main svg{width:22px;height:22px}
       if (v.readyState >= 2) {
         const text = await read(v).catch(() => null);
         if (text) {
-          const i = text.indexOf('#'), s = i >= 0 ? parse(text.slice(i)) : null;
-          if (s) {
-            closeCam();
-            if (navigator.vibrate) navigator.vibrate(60);
-            history.replaceState(null, '', '#' + text.slice(i + 1));
-            show(s);
-            return;
-          }
+          if (accept(text)) return;
           $('camMsg').textContent = 'That QR code isn\'t a song card.';
         }
       }
@@ -184,6 +207,23 @@ button.main svg{width:22px;height:22px}
 
   $('scan').addEventListener('click', () => { if (ctrl && document.body.classList.contains('on')) ctrl.pause(); openCam(); });
   $('camClose').addEventListener('click', closeCam);
+  $('photo').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    $('camMsg').textContent = 'Reading the photo…';
+    try {
+      await loadJsQR();
+      const img = await createImageBitmap(f);
+      const k = Math.min(1, 1200 / Math.max(img.width, img.height));
+      const w = Math.round(img.width * k), h = Math.round(img.height * k);
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, w, h);
+      const r = jsQR(cx.getImageData(0, 0, w, h).data, w, h);
+      if (!accept(r && r.data)) $('camMsg').textContent = r ? 'That QR code isn\'t a song card.' : 'Couldn\'t find a QR code. Try again, closer and with good light.';
+    } catch (err) {
+      $('camMsg').textContent = 'Couldn\'t read that photo. Try again.';
+    }
+  });
   window.addEventListener('hashchange', () => show(parse(location.hash)));
 
   show(parse(location.hash));
